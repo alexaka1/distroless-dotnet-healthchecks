@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package NuGet.Versioning@8.0.0
+#:package NuGet.Versioning@8.0.1
 #:package System.CommandLine@3.0.1
 #:property PublishAot=false
 
