@@ -7,7 +7,8 @@ namespace Distroless.HealthChecks.Test.HealthyTests;
 public abstract class HealthyContainerTest<TData>(ITestOutputHelper output, ITestContextAccessor testContext,
     HealthCheckImageFixture healthCheck) where TData : ITestData
 {
-    public static TheoryData<string, string> Data => TData.GetTheoryData();
+    public static IEnumerable<TheoryDataRow<string, string>> Data =>
+        Utils.GetImageTagsFromDockerfile(TData.RuntimeImages).Select(image => image.ToTheoryDataRow());
 
     [Theory]
     [MemberData(nameof(Data))]

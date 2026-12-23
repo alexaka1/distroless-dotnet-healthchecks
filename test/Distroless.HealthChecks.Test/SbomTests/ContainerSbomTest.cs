@@ -12,13 +12,18 @@ public sealed class ContainerSbomTest(ITestOutputHelper output, ITestContextAcce
     private const string Tags = "test/Distroless.Sample.WebApp/urlsTest.bases.Dockerfile";
     private const string PackageName = "Alexaka1.Distroless.HealthChecks";
 
-    [Fact]
-    public async Task Copied_image_root_identifies_the_tool_and_its_runtime_pack()
+    public static IEnumerable<TheoryDataRow<string, string>> Data =>
+        Utils.GetImageTagsFromDockerfile(Tags)
+            .Where(image => image.Tag.StartsWith("11.0", StringComparison.Ordinal))
+            .DistinctBy(image => image.BaseImageType)
+            .Select(image => image.ToTheoryDataRow());
+
+    [Theory]
+    [MemberData(nameof(Data))]
+    public async Task Copied_image_root_identifies_the_tool_and_its_runtime_pack(string image, string runtimeTag)
     {
         var cancellationToken = testContext.Current.CancellationToken;
-        var runtime = Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(Tags), TestSettings.Current.BaseImageType)
-            .First(image => image.Tag.StartsWith("11.0", StringComparison.Ordinal));
-        await using var container = await SampleContainer.StartAsync(runtime, healthCheck,
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
             new Dictionary<string, string>(), output, cancellationToken);
 
         var bom = JsonNode.Parse(

@@ -19,7 +19,7 @@ public sealed class SampleContainer : IAsyncDisposable
     private readonly ContainerResource _resource;
     private DistributedApplication? _app;
 
-    private SampleContainer(DockerImage runtime, HealthCheckImageFixture healthCheck,
+    private SampleContainer(DockerImage runtime, string healthCheckImage,
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output)
     {
         // The full log goes to the test output, and the console gets what needs attention.
@@ -35,8 +35,8 @@ public sealed class SampleContainer : IAsyncDisposable
                 "test/Distroless.Sample.WebApp/Dockerfile")
             .WithBuildArg("IMAGE", runtime.Image)
             .WithBuildArg("RUNTIME_TAG", runtime.Tag)
-            .WithBuildArg("BASE_IMAGE_TYPE", TestSettings.Current.BaseImageType)
-            .WithBuildArg("HEALTHCHECK_IMAGE", healthCheck.Image)
+            .WithBuildArg("BASE_IMAGE_TYPE", runtime.BaseImageType)
+            .WithBuildArg("HEALTHCHECK_IMAGE", healthCheckImage)
             .WithContainerName(_name)
             .WithContainerRuntimeArgs("--add-host", "alexaka1.dev:127.0.0.1")
             .WithHealthCheck(HealthCheckName);
@@ -54,7 +54,8 @@ public sealed class SampleContainer : IAsyncDisposable
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output,
         CancellationToken cancellationToken)
     {
-        var container = new SampleContainer(runtime, healthCheck, environment, output);
+        string healthCheckImage = await healthCheck.GetImageAsync(runtime.BaseImageType);
+        var container = new SampleContainer(runtime, healthCheckImage, environment, output);
         try
         {
             await container.StartAsync(cancellationToken);

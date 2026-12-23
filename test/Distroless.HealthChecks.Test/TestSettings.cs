@@ -2,16 +2,15 @@ using Microsoft.Extensions.Configuration;
 
 namespace Distroless.HealthChecks.Test;
 
+/// <summary>Existing health check images to test. The ones left out are built from the working tree.</summary>
 public sealed record TestSettings
 {
     public static TestSettings Current { get; } =
         new ConfigurationBuilder().AddEnvironmentVariables().Build().Get<TestSettings>() ?? new TestSettings();
 
-    /// <summary>The OS flavor to build and test, <c>ubuntu-chiseled</c> or <c>alpine</c>.</summary>
-    [ConfigurationKeyName("BASE_IMAGE_TYPE")]
-    public string BaseImageType { get; init; } = "ubuntu-chiseled";
+    [ConfigurationKeyName("HEALTHCHECK_IMAGE_UBUNTU")]
+    public string? UbuntuImage { get; init; }
 
-    /// <summary>An existing health check image to test, instead of one built from the working tree.</summary>
-    [ConfigurationKeyName("HEALTHCHECK_IMAGE")]
-    public string? HealthCheckImage { get; init; }
+    [ConfigurationKeyName("HEALTHCHECK_IMAGE_ALPINE")]
+    public string? AlpineImage { get; init; }
 }

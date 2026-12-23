@@ -4,21 +4,6 @@ public static class Utils
 {
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
-    public static IEnumerable<DockerImage> FilterByBaseImageType(IEnumerable<DockerImage> images, string baseImageType)
-    {
-        return images.Where(image => ShouldIncludeImage(image, baseImageType));
-    }
-
-    public static bool ShouldIncludeImage(DockerImage image, string baseImageType)
-    {
-        return baseImageType switch
-        {
-            "alpine" => image.Tag.Contains("alpine", StringComparison.OrdinalIgnoreCase),
-            // Default: exclude alpine-specific tags for glibc-based runs
-            _ => !image.Tag.Contains("alpine", StringComparison.OrdinalIgnoreCase),
-        };
-    }
-
     public static List<DockerImage> GetImageTagsFromDockerfile(string dockerfile)
     {
         var images = new List<DockerImage>();

@@ -8,7 +8,7 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
 {
     private const string Tags = "test/Distroless.Sample.WebApp/urlsTest.bases.Dockerfile";
 
-    public static TheoryData<string, string, string[], HealthStatus> Data
+    public static IEnumerable<TheoryDataRow<string, string, string[], HealthStatus>> Data
     {
         get
         {
@@ -25,17 +25,11 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
                 (["http://alexaka1.dev:8080/healthz"], HealthStatus.Healthy),
                 (["https://status.cloud.google.com/"], HealthStatus.Unhealthy),
             ];
-            var data = new TheoryData<string, string, string[], HealthStatus>();
-            foreach (var image in Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(Tags),
-                         TestSettings.Current.BaseImageType))
-            {
-                foreach (var url in urls)
-                {
-                    data.Add(image.Image, image.Tag, url.urls, url.expected);
-                }
-            }
-
-            return data;
+            return
+                from image in Utils.GetImageTagsFromDockerfile(Tags)
+                from url in urls
+                select new TheoryDataRow<string, string, string[], HealthStatus>(image.Image, image.Tag, url.urls,
+                    url.expected).WithTrait(nameof(DockerImage.BaseImageType), image.BaseImageType);
         }
     }
 

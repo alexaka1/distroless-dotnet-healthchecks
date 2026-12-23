@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Aspire.Hosting.Publishing;
 using Aspire.Hosting.Testing;
 using Distroless.HealthChecks.Test;
@@ -8,40 +9,61 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Distroless.HealthChecks.Test;
 
 /// <summary>
-///     The health check image under test: the configured one, or one built from the working tree.
+///     The health check images under test, one per base image type. Each is built when the first test asks for it.
 /// </summary>
 public sealed class HealthCheckImageFixture : IAsyncLifetime
 {
     private readonly IDistributedApplicationTestingBuilder _builder = DistributedApplicationTestingBuilder.Create();
+    private readonly Dictionary<string, ContainerResource> _resources = [];
+    private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _images = [];
+    private readonly ConcurrentBag<string> _builtImages = [];
+    private CancellationToken _cancellationToken;
     private DistributedApplication? _app;
-
-    public string Image { get; private set; } = "";
 
     public async ValueTask InitializeAsync()
     {
-        if (TestSettings.Current.HealthCheckImage is { Length: > 0 } image)
+        _cancellationToken = TestContext.Current.CancellationToken;
+        foreach (string baseImageType in (string[])[BaseImageTypes.UbuntuChiseled, BaseImageTypes.Alpine])
         {
-            Image = image;
-            return;
+            _resources[baseImageType] = _builder.AddDockerfile($"distroless-dotnet-healthchecks-{baseImageType}",
+                    Utils.RepositoryRoot, "src/Distroless.HealthChecks/Dockerfile", stage: "binary")
+                .WithBuildArg("BASE_IMAGE_TYPE", baseImageType)
+                .Resource;
         }
 
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var healthCheck = _builder.AddDockerfile("distroless-dotnet-healthchecks", Utils.RepositoryRoot,
-                "src/Distroless.HealthChecks/Dockerfile", stage: "binary")
-            .WithBuildArg("BASE_IMAGE_TYPE", TestSettings.Current.BaseImageType);
-        _app = await _builder.BuildAsync(cancellationToken);
-        await _app.Services.GetRequiredService<IResourceContainerImageManager>()
-            .BuildImageAsync(healthCheck.Resource, cancellationToken);
-        Image = healthCheck.Resource.GetImageName();
+        _app = await _builder.BuildAsync(_cancellationToken);
+    }
+
+    public Task<string> GetImageAsync(string baseImageType)
+    {
+        return _images.GetOrAdd(baseImageType, type => new Lazy<Task<string>>(() => BuildAsync(type))).Value;
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_app is not null)
+        foreach (string image in _builtImages)
         {
-            await _app.RemoveImageAsync(Image);
+            await _app!.RemoveImageAsync(image);
         }
 
         await _builder.DisposeAsync();
+    }
+
+    private async Task<string> BuildAsync(string baseImageType)
+    {
+        string? existing = baseImageType == BaseImageTypes.Alpine
+            ? TestSettings.Current.AlpineImage
+            : TestSettings.Current.UbuntuImage;
+        if (!string.IsNullOrEmpty(existing))
+        {
+            return existing;
+        }
+
+        var resource = _resources[baseImageType];
+        await _app!.Services.GetRequiredService<IResourceContainerImageManager>()
+            .BuildImageAsync(resource, _cancellationToken);
+        string image = resource.GetImageName();
+        _builtImages.Add(image);
+        return image;
     }
 }

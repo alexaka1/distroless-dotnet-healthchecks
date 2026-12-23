@@ -6,7 +6,7 @@ A Native AOT executable that users copy into distroless images and run as their 
 
 `dotnet build Distroless.slnx -c Release`. AOT and trim analysis is off in Debug.
 
-The full `dotnet test` is slow, so filter it. Set `BASE_IMAGE_TYPE=alpine` for Alpine.
+The full `dotnet test` is slow, so filter it by class or by `--filter-trait BaseImageType=alpine`.
 
 ```bash
 dotnet test --project test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj --filter-class '*.NoneLogLevelTest'

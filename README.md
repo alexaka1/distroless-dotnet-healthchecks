@@ -130,12 +130,11 @@ On Windows you must use WSL2 as the docker backend.
 dotnet test
 ```
 
-It can take a long time.
-
-#### For alpine:
+It can take a long time. To test only the Alpine or only the glibc images, filter by trait:
 
 ```bash
-BASE_IMAGE_TYPE=alpine dotnet test
+dotnet test --filter-trait BaseImageType=alpine
+dotnet test --filter-trait BaseImageType=ubuntu-chiseled
 ```
 
 # Contributing

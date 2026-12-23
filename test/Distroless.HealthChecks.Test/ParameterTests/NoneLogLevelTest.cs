@@ -9,14 +9,17 @@ public sealed class NoneLogLevelTest(ITestOutputHelper output, ITestContextAcces
     private const string RuntimeBases =
         "test/Distroless.Sample.WebApp/healthyContainerTest.runtime-deps10.bases.Dockerfile";
 
-    [Fact]
-    [UsedImplicitly]
-    public async Task Container_stays_unhealthy_when_default_log_level_is_none()
-    {
-        var runtime = Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(RuntimeBases),
-            TestSettings.Current.BaseImageType).First();
+    public static IEnumerable<TheoryDataRow<string, string>> Data =>
+        Utils.GetImageTagsFromDockerfile(RuntimeBases)
+            .DistinctBy(image => image.BaseImageType)
+            .Select(image => image.ToTheoryDataRow());
 
-        await using var container = await SampleContainer.StartAsync(runtime, healthCheck,
+    [Theory]
+    [MemberData(nameof(Data))]
+    [UsedImplicitly]
+    public async Task Container_stays_unhealthy_when_default_log_level_is_none(string image, string runtimeTag)
+    {
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
             new Dictionary<string, string>
             {
                 ["DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default"] = "None",
