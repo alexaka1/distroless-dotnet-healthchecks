@@ -107,6 +107,9 @@ jobs:
         platform:
           - amd64
           - arm64
+        base-image-type:
+          - ubuntu-chiseled
+          - alpine
         include:
           - target-os: linux
           - platform: amd64
@@ -119,7 +122,8 @@ jobs:
     with:
       runs-on: ${{ matrix.os }}
       platform: ${{ matrix.platform }}
-      healthcheck_artifacts: distroless-dotnet-healthchecks-${{ matrix.target-os }}-${{ matrix.platform }}-*
+      base-image-type: ${{ matrix.base-image-type }}
+      healthcheck_artifact: distroless-dotnet-healthchecks-${{ matrix.target-os }}-${{ matrix.platform }}-${{ matrix.base-image-type }}
   publish-test-results:
     name: Publish test results
     needs: test
