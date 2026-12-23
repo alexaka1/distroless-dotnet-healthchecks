@@ -5,7 +5,7 @@ using Distroless.HealthChecks.Test;
 namespace Distroless.HealthChecks.Test;
 
 /// <summary>
-///     Builds the health check image once per test run. Set <c>HEALTHCHECK_IMAGE</c> to test an existing image instead.
+///     The health check image under test: <c>HEALTHCHECK_IMAGE</c> if set, otherwise built from the working tree.
 /// </summary>
 public sealed class HealthCheckImageFixture : IAsyncLifetime
 {
