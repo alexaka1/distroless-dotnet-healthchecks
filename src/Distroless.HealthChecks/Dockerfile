@@ -30,7 +30,7 @@ COPY [".config/dotnet-tools.json", ".config/"]
 COPY ["build/finish-container-sbom.cs", "build/"]
 COPY ["src/Distroless.HealthChecks/Distroless.HealthChecks.csproj", "src/Distroless.HealthChecks/"]
 RUN dotnet restore "src/Distroless.HealthChecks/Distroless.HealthChecks.csproj" -a $TARGETARCH \
-    && dotnet tool restore --tool-manifest .config/dotnet-tools.json
+    && dotnet tool exec cyclonedx --yes -- --version
 COPY ["src/", "./src/"]
 WORKDIR "/src/src/Distroless.HealthChecks"
 
