@@ -130,7 +130,7 @@ On Windows you must use WSL2 as the docker backend.
 dotnet test
 ```
 
-This builds the health check image first, then tests it on every supported base image, which can take a long time. The tests use [Aspire](https://aspire.dev), which the build downloads on first use.
+It can take a long time.
 
 #### For alpine:
 
