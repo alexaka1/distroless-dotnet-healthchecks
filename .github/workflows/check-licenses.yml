@@ -74,7 +74,36 @@ jobs:
         run: dotnet restore
       - name: Check licenses
         run: >-
-          dotnet packageguard 
+          dotnet packageguard
+          --npm None
           --configPath allowed-licenses.json
           --github-api-key ${{ secrets.GITHUB_TOKEN }}
           ./Distroless.slnx
+  check-npm:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
+    if: >-
+      (github.event_name == 'workflow_dispatch' ||
+        needs.path-filter.outputs.code == 'true')
+      && !cancelled()
+    needs:
+      - path-filter
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          disable-sudo: true
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          install: false
+          cache: true
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check licenses
+        run: pnpm check-licenses:npm
