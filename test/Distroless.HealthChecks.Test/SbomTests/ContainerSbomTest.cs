@@ -16,7 +16,7 @@ public sealed class ContainerSbomTest(ITestOutputHelper output, ITestContextAcce
     public async Task Copied_image_root_identifies_the_tool_and_its_runtime_pack()
     {
         var cancellationToken = testContext.Current.CancellationToken;
-        var runtime = Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(Tags), Utils.CurrentBaseImageType())
+        var runtime = Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(Tags), TestSettings.Current.BaseImageType)
             .First(image => image.Tag.StartsWith("11.0", StringComparison.Ordinal));
         await using var container = await SampleContainer.StartAsync(runtime, healthCheck,
             new Dictionary<string, string>(), output, cancellationToken);

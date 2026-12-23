@@ -27,7 +27,7 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
             ];
             var data = new TheoryData<string, string, string[], HealthStatus>();
             foreach (var image in Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(Tags),
-                         Utils.CurrentBaseImageType()))
+                         TestSettings.Current.BaseImageType))
             {
                 foreach (var url in urls)
                 {

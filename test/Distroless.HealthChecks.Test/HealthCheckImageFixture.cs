@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Distroless.HealthChecks.Test;
 
 /// <summary>
-///     The health check image under test: <c>HEALTHCHECK_IMAGE</c> if set, otherwise built from the working tree.
+///     The health check image under test: the configured one, or one built from the working tree.
 /// </summary>
 public sealed class HealthCheckImageFixture : IAsyncLifetime
 {
@@ -19,7 +19,7 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        if (Environment.GetEnvironmentVariable("HEALTHCHECK_IMAGE") is { Length: > 0 } image)
+        if (TestSettings.Current.HealthCheckImage is { Length: > 0 } image)
         {
             Image = image;
             return;
@@ -28,7 +28,7 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
         var cancellationToken = TestContext.Current.CancellationToken;
         var healthCheck = _builder.AddDockerfile("distroless-dotnet-healthchecks", Utils.RepositoryRoot,
                 "src/Distroless.HealthChecks/Dockerfile", stage: "binary")
-            .WithBuildArg("BASE_IMAGE_TYPE", Utils.CurrentBaseImageType());
+            .WithBuildArg("BASE_IMAGE_TYPE", TestSettings.Current.BaseImageType);
         _app = await _builder.BuildAsync(cancellationToken);
         await _app.Services.GetRequiredService<IResourceContainerImageManager>()
             .BuildImageAsync(healthCheck.Resource, cancellationToken);

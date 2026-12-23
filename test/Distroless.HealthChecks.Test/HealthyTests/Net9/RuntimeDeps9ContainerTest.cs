@@ -13,7 +13,7 @@ public abstract class RuntimeDeps9Data : ITestData
                 "test/Distroless.Sample.WebApp/healthyContainerTest.runtime-deps9.bases.Dockerfile");
         var data = new TheoryData<string, string>();
 
-        string baseImageType = Utils.CurrentBaseImageType();
+        string baseImageType = TestSettings.Current.BaseImageType;
         foreach (var image in Utils.FilterByBaseImageType(images, baseImageType))
         {
             data.Add(image.Image, image.Tag);

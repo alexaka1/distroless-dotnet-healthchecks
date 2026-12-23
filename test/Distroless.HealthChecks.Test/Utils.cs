@@ -4,11 +4,6 @@ public static class Utils
 {
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
-    public static string CurrentBaseImageType()
-    {
-        return Environment.GetEnvironmentVariable("BASE_IMAGE_TYPE") ?? "ubuntu-chiseled";
-    }
-
     public static IEnumerable<DockerImage> FilterByBaseImageType(IEnumerable<DockerImage> images, string baseImageType)
     {
         return images.Where(image => ShouldIncludeImage(image, baseImageType));

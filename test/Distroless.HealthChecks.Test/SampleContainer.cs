@@ -35,7 +35,7 @@ public sealed class SampleContainer : IAsyncDisposable
                 "test/Distroless.Sample.WebApp/Dockerfile")
             .WithBuildArg("IMAGE", runtime.Image)
             .WithBuildArg("RUNTIME_TAG", runtime.Tag)
-            .WithBuildArg("BASE_IMAGE_TYPE", Utils.CurrentBaseImageType())
+            .WithBuildArg("BASE_IMAGE_TYPE", TestSettings.Current.BaseImageType)
             .WithBuildArg("HEALTHCHECK_IMAGE", healthCheck.Image)
             .WithContainerName(_name)
             .WithContainerRuntimeArgs("--add-host", "alexaka1.dev:127.0.0.1")

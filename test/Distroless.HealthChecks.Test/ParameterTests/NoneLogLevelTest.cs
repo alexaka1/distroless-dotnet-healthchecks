@@ -14,7 +14,7 @@ public sealed class NoneLogLevelTest(ITestOutputHelper output, ITestContextAcces
     public async Task Container_stays_unhealthy_when_default_log_level_is_none()
     {
         var runtime = Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(RuntimeBases),
-            Utils.CurrentBaseImageType()).First();
+            TestSettings.Current.BaseImageType).First();
 
         await using var container = await SampleContainer.StartAsync(runtime, healthCheck,
             new Dictionary<string, string>
