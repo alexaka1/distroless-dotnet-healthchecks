@@ -1,8 +1,7 @@
 using System.Collections.Concurrent;
-using Aspire.Hosting.Publishing;
-using Aspire.Hosting.Testing;
 using Distroless.HealthChecks.Test;
-using Microsoft.Extensions.DependencyInjection;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Images;
 
 [assembly: AssemblyFixture(typeof(HealthCheckImageFixture))]
 
@@ -13,25 +12,14 @@ namespace Distroless.HealthChecks.Test;
 /// </summary>
 public sealed class HealthCheckImageFixture : IAsyncLifetime
 {
-    private readonly IDistributedApplicationTestingBuilder _builder = DistributedApplicationTestingBuilder.Create();
-    private readonly Dictionary<string, ContainerResource> _resources = [];
     private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _images = [];
-    private readonly ConcurrentBag<string> _builtImages = [];
+    private readonly ConcurrentBag<IFutureDockerImage> _builtImages = [];
     private CancellationToken _cancellationToken;
-    private DistributedApplication? _app;
 
-    public async ValueTask InitializeAsync()
+    public ValueTask InitializeAsync()
     {
         _cancellationToken = TestContext.Current.CancellationToken;
-        foreach (string baseImageType in (string[])[BaseImageTypes.UbuntuChiseled, BaseImageTypes.Alpine])
-        {
-            _resources[baseImageType] = _builder.AddDockerfile($"distroless-dotnet-healthchecks-{baseImageType}",
-                    Utils.RepositoryRoot, "src/Distroless.HealthChecks/Dockerfile", stage: "binary")
-                .WithBuildArg("BASE_IMAGE_TYPE", baseImageType)
-                .Resource;
-        }
-
-        _app = await _builder.BuildAsync(_cancellationToken);
+        return ValueTask.CompletedTask;
     }
 
     public Task<string> GetImageAsync(string baseImageType)
@@ -41,12 +29,10 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        foreach (string image in _builtImages)
+        foreach (var image in _builtImages)
         {
-            await _app!.RemoveImageAsync(image);
+            await image.DisposeAsync();
         }
-
-        await _builder.DisposeAsync();
     }
 
     private async Task<string> BuildAsync(string baseImageType)
@@ -59,11 +45,17 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
             return existing;
         }
 
-        var resource = _resources[baseImageType];
-        await _app!.Services.GetRequiredService<IResourceContainerImageManager>()
-            .BuildImageAsync(resource, _cancellationToken);
-        string image = resource.GetImageName();
+        var dockerCli = Utils.GetImageTagsFromDockerfile("test/Distroless.HealthChecks.Test/docker-cli.Dockerfile")
+            .Single();
+        var image = new BuildKitImageFromDockerfileBuilder($"{dockerCli.Image}:{dockerCli.Tag}")
+            .WithContextDirectory(Utils.RepositoryRoot)
+            .WithDockerfileDirectory(Path.Combine(Utils.RepositoryRoot, "src/Distroless.HealthChecks"))
+            .WithDockerfile("Dockerfile")
+            .WithTarget("binary")
+            .WithBuildArgument("BASE_IMAGE_TYPE", baseImageType)
+            .Build();
         _builtImages.Add(image);
-        return image;
+        await image.CreateAsync(_cancellationToken);
+        return image.FullName;
     }
 }

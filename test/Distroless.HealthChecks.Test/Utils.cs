@@ -1,8 +1,10 @@
+using DotNet.Testcontainers.Builders;
+
 namespace Distroless.HealthChecks.Test;
 
 public static class Utils
 {
-    public static string RepositoryRoot { get; } = FindRepositoryRoot();
+    public static string RepositoryRoot => CommonDirectoryPath.GetSolutionDirectory().DirectoryPath;
 
     public static List<DockerImage> GetImageTagsFromDockerfile(string dockerfile)
     {
@@ -22,17 +24,5 @@ public static class Utils
         }
 
         return images;
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(directory.FullName, "Distroless.slnx")))
-        {
-            directory = directory.Parent
-                        ?? throw new InvalidOperationException("Distroless.slnx is not in any parent directory.");
-        }
-
-        return directory.FullName;
     }
 }

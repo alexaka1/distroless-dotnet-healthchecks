@@ -2,6 +2,5 @@ fail-on-severity: 'moderate' # or 'low', 'high', 'critical'
 
 allow-licenses:
   - Apache-2.0
-  - BSD-3-Clause
   - MIT
   - ISC

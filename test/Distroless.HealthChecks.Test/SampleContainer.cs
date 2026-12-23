@@ -1,8 +1,9 @@
-using Aspire.Hosting.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.Text.RegularExpressions;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
+using DotNet.Testcontainers.Containers;
+using DotNet.Testcontainers.Images;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Console;
 
 namespace Distroless.HealthChecks.Test;
 
@@ -11,45 +12,36 @@ namespace Distroless.HealthChecks.Test;
 /// </summary>
 public sealed class SampleContainer : IAsyncDisposable
 {
-    private const string HealthCheckName = "docker";
-    private static readonly TimeSpan s_healthTimeout = TimeSpan.FromSeconds(30);
-
-    private readonly string _name = $"distroless-sample-{Guid.NewGuid():N}";
-    private readonly IDistributedApplicationTestingBuilder _builder = DistributedApplicationTestingBuilder.Create();
-    private readonly ContainerResource _resource;
-    private DistributedApplication? _app;
+    private readonly IFutureDockerImage _image;
+    private readonly IContainer _container;
+    private readonly ITestOutputHelper _output;
 
     private SampleContainer(DockerImage runtime, string healthCheckImage,
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output)
     {
-        // The full log goes to the test output, and the console gets what needs attention.
-        _builder.Services.AddLogging(logging => logging
-            .AddXUnit(output)
-            .AddFilter<ConsoleLoggerProvider>(null, LogLevel.Warning)
-            // Containers are unhealthy on purpose here, and the assertions report their health.
-            .AddFilter<ConsoleLoggerProvider>("Microsoft.Extensions.Diagnostics.HealthChecks", LogLevel.None)
-            // Fails when a local Aspire tool connects while the app shuts down.
-            .AddFilter<ConsoleLoggerProvider>("Aspire.Hosting.Backchannel", LogLevel.None));
-        _builder.Services.AddHealthChecks().AddAsyncCheck(HealthCheckName, GetDockerHealthAsync);
-        var sample = _builder.AddDockerfile("distroless-sample", Utils.RepositoryRoot,
-                "test/Distroless.Sample.WebApp/Dockerfile")
-            .WithBuildArg("IMAGE", runtime.Image)
-            .WithBuildArg("RUNTIME_TAG", runtime.Tag)
-            .WithBuildArg("BASE_IMAGE_TYPE", runtime.BaseImageType)
-            .WithBuildArg("HEALTHCHECK_IMAGE", healthCheckImage)
-            .WithContainerName(_name)
-            .WithContainerRuntimeArgs("--add-host", "alexaka1.dev:127.0.0.1")
-            .WithHealthCheck(HealthCheckName);
-        foreach ((string name, string value) in environment)
-        {
-            sample.WithEnvironment(name, value);
-        }
-
-        _resource = sample.Resource;
+        _output = output;
+        var logger = output.ToLogger<SampleContainer>();
+        _image = new ImageFromDockerfileBuilder()
+            .WithContextDirectory(Utils.RepositoryRoot)
+            .WithDockerfileDirectory(Path.Combine(Utils.RepositoryRoot, "test/Distroless.Sample.WebApp"))
+            .WithDockerfile("Dockerfile")
+            .WithBuildArgument("IMAGE", runtime.Image)
+            .WithBuildArgument("RUNTIME_TAG", runtime.Tag)
+            .WithBuildArgument("BASE_IMAGE_TYPE", runtime.BaseImageType)
+            .WithBuildArgument("HEALTHCHECK_IMAGE", healthCheckImage)
+            .WithLogger(logger)
+            .Build();
+        _container = new ContainerBuilder(_image)
+            .WithEnvironment(environment)
+            .WithExtraHost("alexaka1.dev", "127.0.0.1")
+            .WithWaitStrategy(Wait.ForUnixContainer()
+                .UntilMessageIsLogged(Regex.Escape("Application started."), WithTimeout)
+                .AddCustomWaitStrategy(new UntilHealthCheckVerdict(), WithTimeout))
+            .WithLogger(logger)
+            .Build();
     }
 
-    private ResourceNotificationService Notifications => _app!.ResourceNotifications;
-
+    /// <summary>Starts the container and waits for Docker's verdict on its <c>HEALTHCHECK</c>.</summary>
     public static async Task<SampleContainer> StartAsync(DockerImage runtime, HealthCheckImageFixture healthCheck,
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output,
         CancellationToken cancellationToken)
@@ -58,93 +50,68 @@ public sealed class SampleContainer : IAsyncDisposable
         var container = new SampleContainer(runtime, healthCheckImage, environment, output);
         try
         {
-            await container.StartAsync(cancellationToken);
+            await container._image.CreateAsync(cancellationToken);
+            await container._container.StartAsync(cancellationToken);
             return container;
         }
         catch
         {
+            await container.WriteLogsAsync();
             await container.DisposeAsync();
             throw;
         }
     }
 
-    /// <summary>Waits for Docker's verdict on the container's <c>HEALTHCHECK</c>.</summary>
-    public async Task AssertHealthAsync(HealthStatus expected, CancellationToken cancellationToken)
+    public async Task AssertHealthAsync(TestcontainersHealthStatus expected, CancellationToken cancellationToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(s_healthTimeout);
-        try
+        if (_container.Health != expected)
         {
-            // Healthy is final. Unhealthy is not, because the first checks can run before the app listens.
-            await Notifications.WaitForResourceAsync(_resource.Name,
-                resource => GetDockerReport(resource)?.Status is { } status
-                            && (status == HealthStatus.Healthy || status == expected),
-                timeout.Token);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            // The assertion below reports the state the container is stuck in.
+            await WriteLogsAsync();
+            var check = await _container.ExecAsync(["/healthchecks/Distroless.HealthChecks"], cancellationToken);
+            _output.WriteLine($"The health check exits with {check.ExitCode}: {check.Stdout}{check.Stderr}");
         }
 
-        Notifications.TryGetCurrentState(_resource.Name, out var current);
-        var report = current is null ? null : GetDockerReport(current);
-        Assert.True(report?.Status == expected,
-            $"Expected {expected}, but Docker reports: {report?.Description ?? "nothing"}");
+        Assert.Equal(expected, _container.Health);
     }
 
-    public async Task<byte[]> ReadFileAsync(string path, CancellationToken cancellationToken)
+    public Task<byte[]> ReadFileAsync(string path, CancellationToken cancellationToken)
     {
-        string file = Path.GetTempFileName();
-        try
-        {
-            await Docker.RunAsync(["cp", $"{_name}:{path}", file], cancellationToken);
-            return await File.ReadAllBytesAsync(file, cancellationToken);
-        }
-        finally
-        {
-            File.Delete(file);
-        }
+        return _container.ReadFileAsync(path, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_app is not null)
+        await _container.DisposeAsync();
+        await _image.DisposeAsync();
+    }
+
+    private async Task WriteLogsAsync()
+    {
+        if (_container.State != TestcontainersStates.Undefined)
         {
-            await _app.StopAsync();
-            await _app.RemoveImageAsync(_resource.GetImageName());
+            (string stdout, string stderr) = await _container.GetLogsAsync();
+            _output.WriteLine(stdout + stderr);
         }
-
-        await _builder.DisposeAsync();
     }
 
-    private async Task StartAsync(CancellationToken cancellationToken)
+    private static void WithTimeout(IWaitStrategy strategy)
     {
-        _app = await _builder.BuildAsync(cancellationToken);
-        await _app.StartAsync(cancellationToken);
-        var resource = await Notifications.WaitForResourceAsync(_resource.Name,
-            resource => resource.Snapshot.State?.Text is { } state
-                        && (state == KnownResourceStates.Running || KnownResourceStates.TerminalStates.Contains(state)),
-            cancellationToken);
-        Assert.Equal(KnownResourceStates.Running, resource.Snapshot.State?.Text);
+        strategy.WithTimeout(TimeSpan.FromSeconds(30));
     }
 
-    private static HealthReportSnapshot? GetDockerReport(ResourceEvent resource)
+    private sealed class UntilHealthCheckVerdict : IWaitUntil
     {
-        // A failed call to Docker is also reported as unhealthy, but with an exception.
-        return resource.Snapshot.HealthReports.SingleOrDefault(report =>
-            report is { Name: HealthCheckName, ExceptionText: null });
-    }
+        /// <summary>The <c>--retries</c> of the HEALTHCHECK in the sample Dockerfile.</summary>
+        private const int Retries = 3;
 
-    /// <summary>Aspire has no view of a container's own <c>HEALTHCHECK</c>, so ask Docker.</summary>
-    private async Task<HealthCheckResult> GetDockerHealthAsync(CancellationToken cancellationToken)
-    {
-        string health = await Docker.RunAsync(["inspect", "--format", "{{.State.Health.Status}} {{json .State.Health.Log}}", _name],
-            cancellationToken);
-        return health.Split(' ')[0] switch
+        private long? _earlierFailures;
+
+        public Task<bool> UntilAsync(IContainer container)
         {
-            "healthy" => HealthCheckResult.Healthy(health),
-            "unhealthy" => HealthCheckResult.Unhealthy(health),
-            _ => HealthCheckResult.Degraded(health),
-        };
+            // A check can fail while the app is still starting, so only count failures from here on.
+            _earlierFailures ??= container.HealthCheckFailingStreak;
+            return Task.FromResult(container.Health == TestcontainersHealthStatus.Healthy
+                                   || container.HealthCheckFailingStreak >= _earlierFailures + Retries);
+        }
     }
 }

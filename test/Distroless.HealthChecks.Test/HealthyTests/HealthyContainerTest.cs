@@ -1,5 +1,5 @@
+using DotNet.Testcontainers.Containers;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Distroless.HealthChecks.Test.HealthyTests;
 
@@ -19,6 +19,6 @@ public abstract class HealthyContainerTest<TData>(ITestOutputHelper output, ITes
             new Dictionary<string, string> { ["DISTROLESS_HEALTHCHECKS_Uri"] = "http://localhost:8080/healthz" },
             output, testContext.Current.CancellationToken);
 
-        await container.AssertHealthAsync(HealthStatus.Healthy, testContext.Current.CancellationToken);
+        await container.AssertHealthAsync(TestcontainersHealthStatus.Healthy, testContext.Current.CancellationToken);
     }
 }
