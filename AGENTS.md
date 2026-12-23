@@ -8,10 +8,11 @@
 - `.changeset/`: Release notes and versioning metadata. Root solution: `Distroless.sln`.
 
 ## Build, Test, and Development
+- Node.js: managed by pnpm. `devEngines` in `package.json` pins both; `pnpm install` downloads them. Do not add `.node-version` or `packageManager`.
 - Build: `dotnet build Distroless.sln -c Release` — restores and compiles all projects.
 - Test image (once): `docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test --target binary .` — builds the healthcheck binary image used in tests.
 - Tests: `dotnet test` — runs xUnit tests; pulls images and may take time.
-- Licenses: `pnpm check-licenses:dotnet` — validates NuGet license policy.
+- Licenses: `pnpm check-licenses:dotnet` and `pnpm check-licenses:npm` — validate NuGet and npm packages against `allowed-licenses.json`.
 - Changeset: `pnpm changeset` — add release notes when behavior/image output changes.
 
 ## Coding Style & Naming

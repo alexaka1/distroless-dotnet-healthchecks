@@ -1,5 +1,7 @@
 packages:
   - src/*
 
+virtualStoreType: global
+
 overrides:
   '@babel/runtime@<7.26.10': '^7.29.7'

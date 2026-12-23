@@ -42,9 +42,10 @@ Install the following tools and SDKs in order:
    ```
    Note: If .NET 10 preview is not available, you can still work with the main application using .NET 9.
 
-3. **Node.js and pnpm** (required for changesets and licensing):
+3. **pnpm** (required for changesets and licensing). It also manages Node.js: `devEngines` in `package.json` pins both versions, and `pnpm install` downloads them.
    ```bash
-   npm install -g pnpm
+   curl -fsSL https://get.pnpm.io/install.sh | sh -
+   export PATH="${PNPM_HOME:-$HOME/.local/share/pnpm}/bin:$PATH"
    pnpm install
    ```
 
@@ -68,6 +69,7 @@ Install the following tools and SDKs in order:
 
 ### License and Quality Commands
 - Check licenses: `pnpm check-licenses:dotnet` -- requires .NET tools restore first, takes 30-60 seconds. NEVER CANCEL. Set timeout to 120+ seconds.
+- Check npm licenses: `pnpm check-licenses:npm` -- requires `pnpm install` and `jq`.
 
 ### Changeset Commands for Release Management
 - Create changeset for user-visible changes: `pnpm changeset` -- takes 5-10 seconds. NEVER CANCEL. Set timeout to 30+ seconds.
@@ -162,7 +164,9 @@ This repository uses [Changesets](https://github.com/changesets/changesets) to m
 # Setup (run once)
 curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 9.0
 export PATH="$HOME/.dotnet:$PATH"
-npm install -g pnpm && pnpm install
+curl -fsSL https://get.pnpm.io/install.sh | sh -
+export PATH="${PNPM_HOME:-$HOME/.local/share/pnpm}/bin:$PATH"
+pnpm install
 dotnet tool restore
 
 # Build and validate
