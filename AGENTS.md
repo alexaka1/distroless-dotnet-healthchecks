@@ -12,8 +12,6 @@ The full `dotnet test` is slow, so filter it. Set `BASE_IMAGE_TYPE=alpine` for A
 dotnet test --project test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj --filter-class '*.NoneLogLevelTest'
 ```
 
-The Aspire CLI is pinned in the test project's own `.config/dotnet-tools.json`. The image build restores the root one on Alpine arm64, which the CLI does not support.
-
 ## Releases
 
 - A change to the published image needs a changeset. `pnpm changeset` prompts, so write `.changeset/<slug>.md` yourself, addressed to users of the image:
