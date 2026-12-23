@@ -6,16 +6,21 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
+    <!-- Use the Aspire CLI pinned in .config/dotnet-tools.json, which carries the orchestrator, instead of a global one. -->
+    <AspireCliInvocationMode>Dnx</AspireCliInvocationMode>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2"/>
+    <PackageReference Include="Aspire.Hosting.Testing" Version="17.0.2"/>
     <PackageReference Include="JetBrains.Annotations" Version="2026.2.0"/>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3"/>
     <PackageReference Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3"/>
     <PackageReference Include="Microsoft.Testing.Extensions.Retry" Version="2.5.3"/>
-    <PackageReference Include="Testcontainers" Version="4.17.0"/>
     <PackageReference Include="xunit.v3" Version="4.0.4"/>
+    <!-- Aspire depends on 18.1.0, which has GHSA-r5w3-c3gf-w53h. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2"/>
   </ItemGroup>
 
   <ItemGroup>

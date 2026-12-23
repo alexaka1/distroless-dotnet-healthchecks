@@ -1,18 +1,12 @@
-using System.Diagnostics;
-using DotNet.Testcontainers.Builders;
-
 namespace Distroless.HealthChecks.Test;
 
 public static class Utils
 {
+    public static string RepositoryRoot { get; } = FindRepositoryRoot();
+
     public static string CurrentBaseImageType()
     {
         return Environment.GetEnvironmentVariable("BASE_IMAGE_TYPE") ?? "ubuntu-chiseled";
-    }
-
-    public static string HealthCheckImage()
-    {
-        return Environment.GetEnvironmentVariable("HEALTHCHECK_IMAGE") ?? "distroless-dotnet-healthchecks:test";
     }
 
     public static IEnumerable<DockerImage> FilterByBaseImageType(IEnumerable<DockerImage> images, string baseImageType)
@@ -30,41 +24,10 @@ public static class Utils
         };
     }
 
-    public static async Task<(string output, string error)> InspectContainer(string containerId,
-        CancellationToken cancellationToken = default)
-    {
-        var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                Arguments = $$$"""-c "docker inspect --format='{{json .State.Health}}' {{{containerId}}}" """,
-                FileName = "bash",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-            },
-        };
-
-        process.Start();
-
-        string output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-        string error = await process.StandardError.ReadToEndAsync(cancellationToken);
-
-        await process.WaitForExitAsync(cancellationToken);
-
-        return (output.Trim(), error.Trim());
-    }
-
     public static List<DockerImage> GetImageTagsFromDockerfile(string dockerfile)
     {
-        if (!Path.IsPathRooted(dockerfile))
-        {
-            dockerfile = Path.Combine(CommonDirectoryPath.GetSolutionDirectory().DirectoryPath, dockerfile);
-        }
-
         var images = new List<DockerImage>();
-        using var stream =
-            File.OpenRead(dockerfile);
+        using var stream = File.OpenRead(Path.Combine(RepositoryRoot, dockerfile));
         using var reader = new StreamReader(stream);
         while (reader.ReadLine() is { } line)
         {
@@ -79,5 +42,17 @@ public static class Utils
         }
 
         return images;
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "Distroless.slnx")))
+        {
+            directory = directory.Parent
+                        ?? throw new InvalidOperationException("Distroless.slnx is not in any parent directory.");
+        }
+
+        return directory.FullName;
     }
 }

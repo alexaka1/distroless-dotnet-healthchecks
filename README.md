@@ -126,23 +126,16 @@ On Windows you must use WSL2 as the docker backend.
 
 ### Tests
 
-To run the tests, first build the test image:
-
-```bash
-docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test --target binary .
-```
-
-Then run the tests (it can take a long time):
-
 ```bash
 dotnet test
 ```
 
+This builds the health check image first, then tests it on every supported base image, which can take a long time. The tests use [Aspire](https://aspire.dev), which the build downloads on first use.
+
 #### For alpine:
 
 ```bash
-docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test-alpine --target binary --build-arg BASE_IMAGE_TYPE=alpine .
-BASE_IMAGE_TYPE=alpine HEALTHCHECK_IMAGE=distroless-dotnet-healthchecks:test-alpine dotnet test
+BASE_IMAGE_TYPE=alpine dotnet test
 ```
 
 # Contributing
