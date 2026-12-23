@@ -1,38 +1,32 @@
-# Repository Guidelines
+# Distroless .NET HealthChecks
 
-## Project Structure & Modules
-- `src/Distroless.HealthChecks`: AOT .NET app and Dockerfile; config in `appsettings*.json`.
-- `test/Distroless.HealthChecks.Test`: xUnit v3 tests using Microsoft Testing Platform + Testcontainers.
-- `test/Distroless.Sample.WebApp`: Minimal app and Dockerfiles used by container tests.
-- `build/`: Helper scripts (e.g., `version.sh`).
-- `.changeset/`: Release notes and versioning metadata. Root solution: `Distroless.sln`.
+A Native AOT executable that users copy into distroless images and run as their `HEALTHCHECK`. The published image is the public API: file layout, executable name, `--uri`, and `DISTROLESS_HEALTHCHECKS_*` settings.
 
-## Build, Test, and Development
-- Node.js: managed by pnpm. `devEngines` in `package.json` pins both; `pnpm install` downloads them. Do not add `.node-version` or `packageManager`.
-- Build: `dotnet build Distroless.sln -c Release` — restores and compiles all projects.
-- Test image (once): `docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test --target binary .` — builds the healthcheck binary image used in tests.
-- Tests: `dotnet test` — runs xUnit tests; pulls images and may take time.
-- Licenses: `pnpm check-licenses:dotnet` and `pnpm check-licenses:npm` — validate NuGet and npm packages against `allowed-licenses.json`.
-- Changeset: `pnpm changeset` — add release notes when behavior/image output changes.
+## Build and test
 
-## Coding Style & Naming
-- Follow `.editorconfig`. Treat nullable warnings as actionable.
-- C#: file-scoped namespaces; `PascalCase` for types/members; `camelCase` for locals/params.
-- One public type per file; keep methods small and focused. Prefer explicit types for public APIs.
+`dotnet build Distroless.slnx -c Release`. AOT and trim analysis is off in Debug.
 
-## Testing Guidelines
-- Framework: xUnit v3 with Microsoft Testing Platform; Docker-backed tests via Testcontainers.
-- Structure: group by scenario (e.g., `ParameterTests/`, `HealthyTests/Net9/...`).
-- Naming: `<Scenario>Test.cs` with clear `[Fact]`/`[Theory]` cases.
-- Prereqs: Docker (with buildx) running locally before `dotnet test`.
+Tests run the health check from a Docker image, never from your build output. Rebuild the image after each change under `src/`, or the tests exercise the old code:
 
-## Commit & Pull Requests
-- Commits: imperative, concise; reference issues/PRs when relevant (e.g., `Update dotnet monorepo (#648)`).
-- PRs: clear description, motivation, and test impact; attach logs for failures.
-- Requirements: green CI, local `dotnet test` pass, and a changeset for user-visible changes.
+```bash
+docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test --target binary .
+dotnet test --project test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj --filter-class '*.NoneLogLevelTest'
+```
 
-## Security & Configuration Tips
-- Configure via `DISTROLESS_HEALTHCHECKS_` env vars (e.g., `DISTROLESS_HEALTHCHECKS_Uris__0=http://localhost/healthz`).
-- Be mindful that `DOTNET_` env vars can influence host defaults.
-- Pin container images by major tag (e.g., `ghcr.io/...:1`) instead of `latest`.
+Drop the filter for the full suite, which is slow. The Alpine commands are under Tests in `README.md`.
 
+## Releases
+
+- A change to the published image needs a changeset. `pnpm changeset` prompts, so write `.changeset/<slug>.md` yourself, addressed to users of the image:
+
+  ```markdown
+  ---
+  "distroless-dotnet-healthchecks": patch
+  ---
+
+  What changes for users.
+  ```
+
+- CI owns `CHANGELOG.md`, `Version.props`, and the version in `src/Distroless.HealthChecks/package.json`.
+- PR titles become the squash commit and a line in the GitHub release notes. Write a plain imperative sentence, such as `Identify the health check in Docker SBOM scans`.
+- Read `docs/renovate-release-notes.md` before changing image labels, release tags, or where the changelog lives.

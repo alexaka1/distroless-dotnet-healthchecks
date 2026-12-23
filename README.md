@@ -142,7 +142,7 @@ dotnet test
 
 ```bash
 docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test-alpine --target binary --build-arg BASE_IMAGE_TYPE=alpine .
-BASE_IMAGE_TYPE=alpine dotnet test
+BASE_IMAGE_TYPE=alpine HEALTHCHECK_IMAGE=distroless-dotnet-healthchecks:test-alpine dotnet test
 ```
 
 # Contributing
