@@ -2,6 +2,7 @@ using Aspire.Hosting.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 
 namespace Distroless.HealthChecks.Test;
 
@@ -21,7 +22,14 @@ public sealed class SampleContainer : IAsyncDisposable
     private SampleContainer(DockerImage runtime, HealthCheckImageFixture healthCheck,
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output)
     {
-        _builder.Services.AddLogging(logging => logging.ClearProviders().AddXUnit(output));
+        // The full log goes to the test output, and the console gets what needs attention.
+        _builder.Services.AddLogging(logging => logging
+            .AddXUnit(output)
+            .AddFilter<ConsoleLoggerProvider>(null, LogLevel.Warning)
+            // Containers are unhealthy on purpose here, and the assertions report their health.
+            .AddFilter<ConsoleLoggerProvider>("Microsoft.Extensions.Diagnostics.HealthChecks", LogLevel.None)
+            // Fails when a local Aspire tool connects while the app shuts down.
+            .AddFilter<ConsoleLoggerProvider>("Aspire.Hosting.Backchannel", LogLevel.None));
         _builder.Services.AddHealthChecks().AddAsyncCheck(HealthCheckName, GetDockerHealthAsync);
         var sample = _builder.AddDockerfile("distroless-sample", Utils.RepositoryRoot,
                 "test/Distroless.Sample.WebApp/Dockerfile")
