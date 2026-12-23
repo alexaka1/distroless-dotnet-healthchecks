@@ -1,4 +1,9 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Publishing;
+using Aspire.Hosting.Testing;
 using Distroless.HealthChecks.Test;
+using Microsoft.Extensions.DependencyInjection;
 
 [assembly: AssemblyFixture(typeof(HealthCheckImageFixture))]
 
@@ -9,7 +14,8 @@ namespace Distroless.HealthChecks.Test;
 /// </summary>
 public sealed class HealthCheckImageFixture : IAsyncLifetime
 {
-    private const string Dockerfile = "src/Distroless.HealthChecks/Dockerfile";
+    private readonly IDistributedApplicationTestingBuilder _builder = DistributedApplicationTestingBuilder.Create();
+    private DistributedApplication? _app;
 
     public string Image { get; private set; } = "";
 
@@ -21,15 +27,23 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
             return;
         }
 
-        string baseImageType = Utils.CurrentBaseImageType();
-        Image = $"distroless-dotnet-healthchecks:test-{baseImageType}";
-        await Docker.RunAsync(
-            [
-                "build", "--file", Path.Combine(Utils.RepositoryRoot, Dockerfile), "--target", "binary",
-                "--build-arg", $"BASE_IMAGE_TYPE={baseImageType}", "--tag", Image, Utils.RepositoryRoot,
-            ],
-            TestContext.Current.CancellationToken);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var healthCheck = _builder.AddDockerfile("distroless-dotnet-healthchecks", Utils.RepositoryRoot,
+                "src/Distroless.HealthChecks/Dockerfile", stage: "binary")
+            .WithBuildArg("BASE_IMAGE_TYPE", Utils.CurrentBaseImageType());
+        _app = await _builder.BuildAsync(cancellationToken);
+        await _app.Services.GetRequiredService<IResourceContainerImageManager>()
+            .BuildImageAsync(healthCheck.Resource, cancellationToken);
+        Image = healthCheck.Resource.GetImageName();
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        if (_app is not null)
+        {
+            await _app.RemoveImageAsync(Image);
+        }
+
+        await _builder.DisposeAsync();
+    }
 }

@@ -8,6 +8,8 @@
     <OutputType>Exe</OutputType>
     <!-- Take the orchestrator from the Aspire CLI pinned in .config/dotnet-tools.json. -->
     <AspireCliInvocationMode>Dnx</AspireCliInvocationMode>
+    <!-- Aspire's APIs for building and removing images are experimental. -->
+    <NoWarn>$(NoWarn);ASPIREPIPELINES003;ASPIRECONTAINERRUNTIME001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Distroless.HealthChecks.Test.ParameterTests;
 
@@ -16,13 +17,13 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
                 ([GetUrl(HealthStatus.Healthy)], HealthStatus.Healthy),
                 ([GetUrl(HealthStatus.Healthy), "http://localhost:8080/healthz", GetUrl(HealthStatus.Healthy)],
                     HealthStatus.Healthy),
-                ([GetUrl(HealthStatus.UnHealthy)], HealthStatus.UnHealthy),
-                ([GetUrl(HealthStatus.Healthy), GetUrl(HealthStatus.Healthy), GetUrl(HealthStatus.UnHealthy)],
-                    HealthStatus.UnHealthy),
-                ([GetUrl(HealthStatus.Degraded)], HealthStatus.UnHealthy),
+                ([GetUrl(HealthStatus.Unhealthy)], HealthStatus.Unhealthy),
+                ([GetUrl(HealthStatus.Healthy), GetUrl(HealthStatus.Healthy), GetUrl(HealthStatus.Unhealthy)],
+                    HealthStatus.Unhealthy),
+                ([GetUrl(HealthStatus.Degraded)], HealthStatus.Unhealthy),
                 (["http://127.0.0.1:8080/healthz"], HealthStatus.Healthy),
                 (["http://alexaka1.dev:8080/healthz"], HealthStatus.Healthy),
-                (["https://status.cloud.google.com/"], HealthStatus.UnHealthy),
+                (["https://status.cloud.google.com/"], HealthStatus.Unhealthy),
             ];
             var data = new TheoryData<string, string, string[], HealthStatus>();
             foreach (var image in Utils.FilterByBaseImageType(Utils.GetImageTagsFromDockerfile(Tags),
@@ -64,7 +65,7 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
         return desired switch
         {
             HealthStatus.Healthy => "http://localhost:8080/healthz",
-            HealthStatus.UnHealthy => "http://localhost:8080/healthz/1",
+            HealthStatus.Unhealthy => "http://localhost:8080/healthz/1",
             HealthStatus.Degraded => "http://localhost:8080/healthz/2",
             _ => throw new ArgumentOutOfRangeException(nameof(desired), desired, null),
         };

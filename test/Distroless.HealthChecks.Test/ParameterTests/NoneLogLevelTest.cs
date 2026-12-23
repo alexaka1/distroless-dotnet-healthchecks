@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Distroless.HealthChecks.Test.ParameterTests;
 
@@ -23,6 +24,6 @@ public sealed class NoneLogLevelTest(ITestOutputHelper output, ITestContextAcces
             },
             output, testContext.Current.CancellationToken);
 
-        await container.AssertHealthAsync(HealthStatus.UnHealthy, testContext.Current.CancellationToken);
+        await container.AssertHealthAsync(HealthStatus.Unhealthy, testContext.Current.CancellationToken);
     }
 }

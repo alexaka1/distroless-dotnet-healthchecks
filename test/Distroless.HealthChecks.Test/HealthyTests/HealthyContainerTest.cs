@@ -1,5 +1,5 @@
-using Distroless.HealthChecks.Test.ParameterTests;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Distroless.HealthChecks.Test.HealthyTests;
 
