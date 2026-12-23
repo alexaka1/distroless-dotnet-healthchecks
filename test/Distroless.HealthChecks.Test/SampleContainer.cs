@@ -1,5 +1,3 @@
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -13,7 +11,7 @@ namespace Distroless.HealthChecks.Test;
 public sealed class SampleContainer : IAsyncDisposable
 {
     private const string HealthCheckName = "docker";
-    private static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan s_healthTimeout = TimeSpan.FromSeconds(30);
 
     private readonly string _name = $"distroless-sample-{Guid.NewGuid():N}";
     private readonly IDistributedApplicationTestingBuilder _builder = DistributedApplicationTestingBuilder.Create();
@@ -65,7 +63,7 @@ public sealed class SampleContainer : IAsyncDisposable
     public async Task AssertHealthAsync(HealthStatus expected, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(HealthTimeout);
+        timeout.CancelAfter(s_healthTimeout);
         try
         {
             // Healthy is final. Unhealthy is not, because the first checks can run before the app listens.

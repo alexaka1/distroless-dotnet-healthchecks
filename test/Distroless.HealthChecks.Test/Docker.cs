@@ -4,18 +4,13 @@ namespace Distroless.HealthChecks.Test;
 
 public static class Docker
 {
-    public static async Task<string> RunAsync(IEnumerable<string> arguments,
-        CancellationToken cancellationToken = default)
+    public static async Task<string> RunAsync(string[] arguments, CancellationToken cancellationToken)
     {
-        using var process = new Process
+        using var process = Process.Start(new ProcessStartInfo("docker", arguments)
         {
-            StartInfo = new ProcessStartInfo("docker", arguments)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            },
-        };
-        process.Start();
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        })!;
         try
         {
             var error = process.StandardError.ReadToEndAsync(cancellationToken);
