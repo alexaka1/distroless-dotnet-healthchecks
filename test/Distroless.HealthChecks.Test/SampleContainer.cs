@@ -65,11 +65,16 @@ public sealed class SampleContainer : IAsyncDisposable
         if (_container.Health != expected)
         {
             await WriteLogsAsync();
-            var check = await _container.ExecAsync(["/healthchecks/Distroless.HealthChecks"], cancellationToken);
+            var check = await RunHealthCheckAsync(cancellationToken);
             _output.WriteLine($"The health check exits with {check.ExitCode}: {check.Stdout}{check.Stderr}");
         }
 
         Assert.Equal(expected, _container.Health);
+    }
+
+    public Task<ExecResult> RunHealthCheckAsync(CancellationToken cancellationToken)
+    {
+        return _container.ExecAsync(["/healthchecks/Distroless.HealthChecks"], cancellationToken);
     }
 
     public Task<byte[]> ReadFileAsync(string path, CancellationToken cancellationToken)

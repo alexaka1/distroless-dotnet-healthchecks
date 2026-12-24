@@ -86,6 +86,15 @@ mkdir -p healthchecks && tar -xzf distroless-dotnet-healthchecks-linux-x64.tar.g
 
 The `Uri` parameter is just a convenience input for baking in the url to the Dockerfile. You can however set logic to your builds to configure the underlying Uri array instead. Such as: `DISTROLESS_HEALTHCHECKS_Uris__0=http://localhost:8080/healthz` and `DISTROLESS_HEALTHCHECKS_Uris__1=http://localhost/some/other/path`.
 
+When a setting is in more than one place, the last of these wins:
+
+1. `appsettings.json`
+2. Environment variables without a prefix, which your app may use too
+3. Environment variables with the `DISTROLESS_HEALTHCHECKS_` prefix
+4. Command line arguments, such as `--uri`
+
+For example, `DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default=None` stops the health check from logging failed checks, and leaves your app's log level alone.
+
 ### Framework exception messages
 
 When a `System.*` exception is thrown, its message is a **resource key** (for example `ArgumentNull_Generic`) instead of the full text. Parameters may be appended after a comma, for example `ArgumentNull_Generic, value`.
