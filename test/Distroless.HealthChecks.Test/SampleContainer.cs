@@ -15,18 +15,18 @@ public sealed class SampleContainer : IAsyncDisposable
     private readonly IContainer _container;
     private readonly ITestOutputHelper _output;
 
-    private SampleContainer(DockerImage runtime, string healthCheckImage,
+    private SampleContainer(DockerImage runtime, string healthCheckImage, string sampleImage,
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output)
     {
         _output = output;
         var logger = output.ToLogger<SampleContainer>();
         _image = new ImageFromDockerfileBuilder()
             .WithDockerfileDirectory(Utils.RepositoryRoot)
-            .WithDockerfile("test/Distroless.Sample.WebApp/Dockerfile")
+            .WithDockerfile("test/Distroless.Sample.WebApp/container.Dockerfile")
             .WithBuildArgument("IMAGE", runtime.Image)
             .WithBuildArgument("RUNTIME_TAG", runtime.Tag)
-            .WithBuildArgument("BASE_IMAGE_TYPE", runtime.BaseImageType)
             .WithBuildArgument("HEALTHCHECK_IMAGE", healthCheckImage)
+            .WithBuildArgument("SAMPLE_IMAGE", sampleImage)
             .WithLogger(logger)
             .Build();
         _container = new ContainerBuilder(_image)
@@ -40,12 +40,13 @@ public sealed class SampleContainer : IAsyncDisposable
     }
 
     /// <summary>Starts the container and waits for Docker's verdict on its <c>HEALTHCHECK</c>.</summary>
-    public static async Task<SampleContainer> StartAsync(DockerImage runtime, HealthCheckImageFixture healthCheck,
+    public static async Task<SampleContainer> StartAsync(DockerImage runtime, PrebuiltImagesFixture images,
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output,
         CancellationToken cancellationToken)
     {
-        string healthCheckImage = await healthCheck.GetImageAsync(runtime.BaseImageType, cancellationToken);
-        var container = new SampleContainer(runtime, healthCheckImage, environment, output);
+        string healthCheckImage = await images.GetHealthCheckAsync(runtime.BaseImageType, cancellationToken);
+        string sampleImage = await images.GetSampleAsync(runtime.BaseImageType, cancellationToken);
+        var container = new SampleContainer(runtime, healthCheckImage, sampleImage, environment, output);
         try
         {
             await container._image.CreateAsync(cancellationToken);
