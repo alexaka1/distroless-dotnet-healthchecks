@@ -1,5 +1,5 @@
+using DotNet.Testcontainers.Containers;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Distroless.HealthChecks.Test.ParameterTests;
 
@@ -7,28 +7,31 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
     HealthCheckImageFixture healthCheck)
 {
     private const string Tags = "test/Distroless.Sample.WebApp/urlsTest.bases.Dockerfile";
+    private const string HealthyUrl = "http://localhost:8080/healthz";
+    private const string UnhealthyUrl = "http://localhost:8080/healthz/1";
+    private const string DegradedUrl = "http://localhost:8080/healthz/2";
 
-    public static IEnumerable<TheoryDataRow<string, string, string[], HealthStatus>> Data
+    public static IEnumerable<TheoryDataRow<string, string, string[], TestcontainersHealthStatus>> Data
     {
         get
         {
-            (string[] urls, HealthStatus expected)[] urls =
+            (string[] urls, TestcontainersHealthStatus expected)[] urls =
             [
-                ([GetUrl(HealthStatus.Healthy)], HealthStatus.Healthy),
-                ([GetUrl(HealthStatus.Healthy), "http://localhost:8080/healthz", GetUrl(HealthStatus.Healthy)],
-                    HealthStatus.Healthy),
-                ([GetUrl(HealthStatus.Unhealthy)], HealthStatus.Unhealthy),
-                ([GetUrl(HealthStatus.Healthy), GetUrl(HealthStatus.Healthy), GetUrl(HealthStatus.Unhealthy)],
-                    HealthStatus.Unhealthy),
-                ([GetUrl(HealthStatus.Degraded)], HealthStatus.Unhealthy),
-                (["http://127.0.0.1:8080/healthz"], HealthStatus.Healthy),
-                (["http://alexaka1.dev:8080/healthz"], HealthStatus.Healthy),
-                (["https://status.cloud.google.com/"], HealthStatus.Unhealthy),
+                ([HealthyUrl], TestcontainersHealthStatus.Healthy),
+                ([HealthyUrl, HealthyUrl, HealthyUrl],
+                    TestcontainersHealthStatus.Healthy),
+                ([UnhealthyUrl], TestcontainersHealthStatus.Unhealthy),
+                ([HealthyUrl, HealthyUrl, UnhealthyUrl],
+                    TestcontainersHealthStatus.Unhealthy),
+                ([DegradedUrl], TestcontainersHealthStatus.Unhealthy),
+                (["http://127.0.0.1:8080/healthz"], TestcontainersHealthStatus.Healthy),
+                (["http://alexaka1.dev:8080/healthz"], TestcontainersHealthStatus.Healthy),
+                (["https://status.cloud.google.com/"], TestcontainersHealthStatus.Unhealthy),
             ];
             return
                 from image in Utils.GetImageTagsFromDockerfile(Tags)
                 from url in urls
-                select new TheoryDataRow<string, string, string[], HealthStatus>(image.Image, image.Tag, url.urls,
+                select new TheoryDataRow<string, string, string[], TestcontainersHealthStatus>(image.Image, image.Tag, url.urls,
                     url.expected).WithTrait(nameof(DockerImage.BaseImageType), image.BaseImageType);
         }
     }
@@ -37,7 +40,7 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
     [MemberData(nameof(Data))]
     [UsedImplicitly]
     public async Task Container_returns_expected_health_status(string image, string runtimeTag, string[] urls,
-        HealthStatus expected)
+        TestcontainersHealthStatus expected)
     {
         var environment = new Dictionary<string, string>
         {
@@ -52,16 +55,5 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
             environment, output, testContext.Current.CancellationToken);
 
         await container.AssertHealthAsync(expected, testContext.Current.CancellationToken);
-    }
-
-    private static string GetUrl(HealthStatus desired)
-    {
-        return desired switch
-        {
-            HealthStatus.Healthy => "http://localhost:8080/healthz",
-            HealthStatus.Unhealthy => "http://localhost:8080/healthz/1",
-            HealthStatus.Degraded => "http://localhost:8080/healthz/2",
-            _ => throw new ArgumentOutOfRangeException(nameof(desired), desired, null),
-        };
     }
 }

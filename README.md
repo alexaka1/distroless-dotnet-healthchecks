@@ -120,7 +120,7 @@ A .NET runtime fix reaches you through a new release of this image. Rebuild your
 
 ## Building
 
-You will need the .NET 11 SDK installed, along with docker and buildx. You don't need Node, unless you plan to open PRs, in which case it is recommended you also add changesets to your PRs.
+You will need the .NET 11 SDK and the .NET 10 runtime installed, along with docker and buildx. You don't need Node, unless you plan to open PRs, in which case it is recommended you also add changesets to your PRs.
 
 On Windows you must use WSL2 as the docker backend.
 

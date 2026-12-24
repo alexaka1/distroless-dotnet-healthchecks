@@ -15,13 +15,6 @@
         "dotnet-CycloneDX"
       ],
       "rollForward": true
-    },
-    "aspire.cli": {
-      "version": "17.0.2",
-      "commands": [
-        "aspire"
-      ],
-      "rollForward": false
     }
   }
 }

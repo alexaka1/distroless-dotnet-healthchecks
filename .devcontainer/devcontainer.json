@@ -13,6 +13,12 @@
 		"ghcr.io/devcontainers/features/github-cli:1": {}
 	},
 
+  // Testcontainers reaches the containers it starts through the host's Docker
+  "runArgs": ["--add-host=host.docker.internal:host-gateway"],
+  "containerEnv": {
+    "TESTCONTAINERS_HOST_OVERRIDE": "host.docker.internal"
+  },
+
   "hostRequirements": {
     "cpus": 8,
     "memory": "32gb",
