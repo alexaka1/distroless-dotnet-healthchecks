@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using Distroless.HealthChecks.Test;
 using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Images;
 
 [assembly: AssemblyFixture(typeof(HealthCheckImageFixture))]
 
@@ -10,23 +9,14 @@ namespace Distroless.HealthChecks.Test;
 /// <summary>
 ///     The health check images under test, one per base image type. Each is built when the first test asks for it.
 /// </summary>
-public sealed class HealthCheckImageFixture : IAsyncDisposable
+public sealed class HealthCheckImageFixture
 {
     private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _images = [];
-    private readonly ConcurrentBag<IFutureDockerImage> _builtImages = [];
 
     public Task<string> GetImageAsync(string baseImageType, CancellationToken cancellationToken)
     {
         return _images.GetOrAdd(baseImageType,
             type => new Lazy<Task<string>>(() => BuildAsync(type, cancellationToken))).Value;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        foreach (var image in _builtImages)
-        {
-            await image.DisposeAsync();
-        }
     }
 
     private async Task<string> BuildAsync(string baseImageType, CancellationToken cancellationToken)
@@ -47,7 +37,6 @@ public sealed class HealthCheckImageFixture : IAsyncDisposable
             .WithTarget("binary")
             .WithBuildArgument("BASE_IMAGE_TYPE", baseImageType)
             .Build();
-        _builtImages.Add(image);
         await image.CreateAsync(cancellationToken);
         return image.FullName;
     }
