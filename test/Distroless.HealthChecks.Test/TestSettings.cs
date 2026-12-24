@@ -2,7 +2,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Distroless.HealthChecks.Test;
 
-/// <summary>Existing health check images to test. The ones left out are built from the working tree.</summary>
+/// <summary>Existing images to test with. The ones left out are built from the working tree.</summary>
 public sealed record TestSettings
 {
     public static TestSettings Current { get; } =
@@ -13,4 +13,10 @@ public sealed record TestSettings
 
     [ConfigurationKeyName("HEALTHCHECK_IMAGE_ALPINE")]
     public string? AlpineImage { get; init; }
+
+    [ConfigurationKeyName("SAMPLE_IMAGE_UBUNTU")]
+    public string? UbuntuSampleImage { get; init; }
+
+    [ConfigurationKeyName("SAMPLE_IMAGE_ALPINE")]
+    public string? AlpineSampleImage { get; init; }
 }

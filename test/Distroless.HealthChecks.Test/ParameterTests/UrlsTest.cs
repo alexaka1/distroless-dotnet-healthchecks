@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Distroless.HealthChecks.Test.ParameterTests;
 
 public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor testContext,
-    HealthCheckImageFixture healthCheck)
+    PrebuiltImagesFixture images)
 {
     private const string Tags = "test/Distroless.Sample.WebApp/urlsTest.bases.Dockerfile";
     private const string HealthyUrl = "http://localhost:8080/healthz";
@@ -53,7 +53,7 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
             environment[$"DISTROLESS_HEALTHCHECKS_Uris__{index}"] = url;
         }
 
-        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), images,
             environment, output, testContext.Current.CancellationToken);
 
         await container.AssertHealthAsync(expected, testContext.Current.CancellationToken);
@@ -64,7 +64,7 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
     [UsedImplicitly]
     public async Task Container_rejects_an_external_url(string image, string runtimeTag)
     {
-        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), images,
             new Dictionary<string, string> { ["DISTROLESS_HEALTHCHECKS_Uris__0"] = ExternalUrl },
             output, testContext.Current.CancellationToken);
 

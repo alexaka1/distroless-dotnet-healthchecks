@@ -5,7 +5,7 @@ namespace Distroless.HealthChecks.Test.HealthyTests;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithInheritors)]
 public abstract class HealthyContainerTest<TData>(ITestOutputHelper output, ITestContextAccessor testContext,
-    HealthCheckImageFixture healthCheck) where TData : ITestData
+    PrebuiltImagesFixture images) where TData : ITestData
 {
     public static IEnumerable<TheoryDataRow<string, string>> Data =>
         Utils.GetImageTagsFromDockerfile(TData.RuntimeImages).Select(image => image.ToTheoryDataRow());
@@ -15,7 +15,7 @@ public abstract class HealthyContainerTest<TData>(ITestOutputHelper output, ITes
     [UsedImplicitly]
     public async Task Container_is_healthy(string image, string runtimeTag)
     {
-        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), images,
             new Dictionary<string, string> { ["DISTROLESS_HEALTHCHECKS_Uri"] = "http://localhost:8080/healthz" },
             output, testContext.Current.CancellationToken);
 

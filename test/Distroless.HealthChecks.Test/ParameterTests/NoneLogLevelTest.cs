@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Distroless.HealthChecks.Test.ParameterTests;
 
 public sealed class NoneLogLevelTest(ITestOutputHelper output, ITestContextAccessor testContext,
-    HealthCheckImageFixture healthCheck)
+    PrebuiltImagesFixture images)
 {
     private const string RuntimeBases =
         "test/Distroless.Sample.WebApp/healthyContainerTest.runtime-deps10.bases.Dockerfile";
@@ -19,7 +19,7 @@ public sealed class NoneLogLevelTest(ITestOutputHelper output, ITestContextAcces
     [UsedImplicitly]
     public async Task Container_stays_unhealthy_when_default_log_level_is_none(string image, string runtimeTag)
     {
-        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), images,
             new Dictionary<string, string>
             {
                 ["DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default"] = "None",

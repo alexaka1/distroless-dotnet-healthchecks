@@ -7,7 +7,7 @@ namespace Distroless.HealthChecks.Test.SbomTests;
 ///     Checks what a consumer's SBOM scanner finds after the documented <c>COPY --from=... / /healthchecks</c>.
 /// </summary>
 public sealed class ContainerSbomTest(ITestOutputHelper output, ITestContextAccessor testContext,
-    HealthCheckImageFixture healthCheck)
+    PrebuiltImagesFixture images)
 {
     private const string Tags = "test/Distroless.Sample.WebApp/urlsTest.bases.Dockerfile";
     private const string PackageName = "Alexaka1.Distroless.HealthChecks";
@@ -23,7 +23,7 @@ public sealed class ContainerSbomTest(ITestOutputHelper output, ITestContextAcce
     public async Task Copied_image_root_identifies_the_tool_and_its_runtime_pack(string image, string runtimeTag)
     {
         var cancellationToken = testContext.Current.CancellationToken;
-        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
+        await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), images,
             new Dictionary<string, string>(), output, cancellationToken);
 
         var bom = JsonNode.Parse(

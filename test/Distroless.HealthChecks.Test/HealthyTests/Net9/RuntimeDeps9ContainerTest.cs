@@ -1,8 +1,8 @@
 namespace Distroless.HealthChecks.Test.HealthyTests.Net9;
 
 public class RuntimeDeps9ContainerTest(ITestOutputHelper output, ITestContextAccessor testContext,
-    HealthCheckImageFixture healthCheck)
-    : HealthyContainerTest<RuntimeDeps9Data>(output, testContext, healthCheck);
+    PrebuiltImagesFixture images)
+    : HealthyContainerTest<RuntimeDeps9Data>(output, testContext, images);
 
 public abstract class RuntimeDeps9Data : ITestData
 {
