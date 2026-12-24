@@ -108,14 +108,23 @@ jobs:
         platform:
           - amd64
           - arm64
-        base-image-type:
-          - ubuntu-chiseled
-          - alpine
+        # The exclusions let a test without the traits still run, in the second group.
+        tests:
+          - name: ubuntu-chiseled, .NET 8 and 9
+            base-image-type: ubuntu-chiseled
+            filter: --filter-not-trait BaseImageType=alpine --filter-trait RuntimeVersion=8 --filter-trait RuntimeVersion=9
+          - name: ubuntu-chiseled, other .NET versions
+            base-image-type: ubuntu-chiseled
+            filter: --filter-not-trait BaseImageType=alpine --filter-not-trait RuntimeVersion=8 --filter-not-trait RuntimeVersion=9
+          - name: alpine
+            base-image-type: alpine
+            filter: --filter-trait BaseImageType=alpine
         include:
           - platform: amd64
             os: ubuntu-latest
           - platform: arm64
             os: ubuntu-24.04-arm
+    name: test (${{ matrix.platform }}, ${{ matrix.tests.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
@@ -133,7 +142,7 @@ jobs:
       - name: Download images
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: distroless-*-linux-${{ matrix.platform }}-${{ matrix.base-image-type }}
+          pattern: distroless-*-linux-${{ matrix.platform }}-${{ matrix.tests.base-image-type }}
           path: ${{ runner.temp }}/images
       - name: Load images
         run: |
@@ -148,9 +157,6 @@ jobs:
       - name: Build test project
         run: dotnet build test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj --configuration Release
       - name: Run tests
-        env:
-          # Everything that is not Alpine runs with ubuntu-chiseled, so a test without the trait still runs
-          TRAIT_FILTER: ${{ matrix.base-image-type == 'alpine' && '--filter-trait' || '--filter-not-trait' }}
         run: |
           dotnet test \
             --project test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj \
@@ -162,19 +168,19 @@ jobs:
             --retry-failed-tests 2 \
             --retry-failed-tests-max-tests 5 \
             --report-xunit-trx \
-            "$TRAIT_FILTER" BaseImageType=alpine
+            ${{ matrix.tests.filter }}
       - name: Upload TRX reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trx-reports-${{ matrix.platform }}-${{ matrix.base-image-type }}
+          name: trx-reports-${{ matrix.platform }}-${{ strategy.job-index }}
           path: "./**/*.trx"
           if-no-files-found: warn
       - name: Error log
         if: ${{ failure() && !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: error-log-${{ matrix.platform }}-${{ matrix.base-image-type }}
+          name: error-log-${{ matrix.platform }}-${{ strategy.job-index }}
           path: "./**/TestResults/Distroless.*.log"
   publish-test-results:
     name: Publish test results
