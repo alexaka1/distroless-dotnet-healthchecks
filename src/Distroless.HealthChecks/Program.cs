@@ -7,6 +7,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+const string EnvironmentPrefix = "DISTROLESS_HEALTHCHECKS_";
+
 IHost host;
 try
 {
@@ -20,9 +22,12 @@ try
     settings.Configuration.AddInMemoryCollection([
         new KeyValuePair<string, string?>("Logging:LogLevel:Default", "Error"),
     ]);
-    settings.Configuration.AddEnvironmentVariables("DISTROLESS_HEALTHCHECKS_");
+    settings.Configuration.AddEnvironmentVariables(EnvironmentPrefix);
     var builder = Host.CreateApplicationBuilder(settings);
     var config = builder.Configuration;
+    // The host puts appsettings.json and the unprefixed environment variables, which the app in the container
+    // also uses, above the settings it was given. Ours are more specific, and the arguments still come last.
+    config.AddEnvironmentVariables(EnvironmentPrefix).AddCommandLine(args);
     builder.Services
         .AddSingleton<IValidateOptions<HealthCheckOptions>, HealthCheckOptionsValidator>()
         .AddOptions<HealthCheckOptions>()
