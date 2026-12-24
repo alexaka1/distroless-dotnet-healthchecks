@@ -10,21 +10,15 @@ namespace Distroless.HealthChecks.Test;
 /// <summary>
 ///     The health check images under test, one per base image type. Each is built when the first test asks for it.
 /// </summary>
-public sealed class HealthCheckImageFixture : IAsyncLifetime
+public sealed class HealthCheckImageFixture : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _images = [];
     private readonly ConcurrentBag<IFutureDockerImage> _builtImages = [];
-    private CancellationToken _cancellationToken;
 
-    public ValueTask InitializeAsync()
+    public Task<string> GetImageAsync(string baseImageType, CancellationToken cancellationToken)
     {
-        _cancellationToken = TestContext.Current.CancellationToken;
-        return ValueTask.CompletedTask;
-    }
-
-    public Task<string> GetImageAsync(string baseImageType)
-    {
-        return _images.GetOrAdd(baseImageType, type => new Lazy<Task<string>>(() => BuildAsync(type))).Value;
+        return _images.GetOrAdd(baseImageType,
+            type => new Lazy<Task<string>>(() => BuildAsync(type, cancellationToken))).Value;
     }
 
     public async ValueTask DisposeAsync()
@@ -35,7 +29,7 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
         }
     }
 
-    private async Task<string> BuildAsync(string baseImageType)
+    private async Task<string> BuildAsync(string baseImageType, CancellationToken cancellationToken)
     {
         string? existing = baseImageType == BaseImageTypes.Alpine
             ? TestSettings.Current.AlpineImage
@@ -54,7 +48,7 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
             .WithBuildArgument("BASE_IMAGE_TYPE", baseImageType)
             .Build();
         _builtImages.Add(image);
-        await image.CreateAsync(_cancellationToken);
+        await image.CreateAsync(cancellationToken);
         return image.FullName;
     }
 }

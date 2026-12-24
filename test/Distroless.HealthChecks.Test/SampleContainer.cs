@@ -44,7 +44,7 @@ public sealed class SampleContainer : IAsyncDisposable
         IReadOnlyDictionary<string, string> environment, ITestOutputHelper output,
         CancellationToken cancellationToken)
     {
-        string healthCheckImage = await healthCheck.GetImageAsync(runtime.BaseImageType);
+        string healthCheckImage = await healthCheck.GetImageAsync(runtime.BaseImageType, cancellationToken);
         var container = new SampleContainer(runtime, healthCheckImage, environment, output);
         try
         {
