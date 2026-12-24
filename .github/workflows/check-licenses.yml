@@ -46,11 +46,6 @@ jobs:
     needs:
       - path-filter
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          disable-sudo: true
-          egress-policy: audit
       - name: Setup Dotnet
         id: dotnet-setup
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -89,11 +84,6 @@ jobs:
     needs:
       - path-filter
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          disable-sudo: true
-          egress-policy: audit
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
