@@ -22,7 +22,9 @@ public sealed class NoneLogLevelTest(ITestOutputHelper output, ITestContextAcces
         await using var container = await SampleContainer.StartAsync(new DockerImage(image, runtimeTag), healthCheck,
             new Dictionary<string, string>
             {
-                ["DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default"] = "None",
+                ["Logging__LogLevel__Default"] = "None",
+                // The sample app reads these too, and the container is ready once it logs that it started.
+                ["Logging__LogLevel__Microsoft.Hosting.Lifetime"] = "Information",
                 ["DISTROLESS_HEALTHCHECKS_Uris__0"] = "http://localhost:8080/healthz/1",
             },
             output, testContext.Current.CancellationToken);
