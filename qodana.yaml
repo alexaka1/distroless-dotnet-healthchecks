@@ -21,9 +21,6 @@ profile:
 #    paths:
 #      - <path/where/not/run/inspection>
 
-#Execute shell command before Qodana execution (Applied in CI/CD pipeline)
-bootstrap: sh build/qodana.sh
-
 dotnet:
   solution: Distroless.slnx
   configuration: Release
