@@ -116,13 +116,66 @@ jobs:
             os: ubuntu-latest
           - platform: arm64
             os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions:
       contents: read
-    uses: ./.github/workflows/test-workflow.yml
-    with:
-      runs-on: ${{ matrix.os }}
-      platform: ${{ matrix.platform }}
-      base-image-type: ${{ matrix.base-image-type }}
+    env:
+      HEALTHCHECK_IMAGE_UBUNTU: distroless-dotnet-healthchecks:ubuntu-chiseled
+      HEALTHCHECK_IMAGE_ALPINE: distroless-dotnet-healthchecks:alpine
+      SAMPLE_IMAGE_UBUNTU: distroless-sample-webapp:ubuntu-chiseled
+      SAMPLE_IMAGE_ALPINE: distroless-sample-webapp:alpine
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: distroless-*-linux-${{ matrix.platform }}-${{ matrix.base-image-type }}
+          path: ${{ runner.temp }}/images
+      - name: Load images
+        run: |
+          for image in "$RUNNER_TEMP"/images/*/image.tar; do
+            docker load --input "$image"
+          done
+      - name: Setup Dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+      - name: Build test project
+        run: dotnet build test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj --configuration Release
+      - name: Run tests
+        env:
+          # Everything that is not Alpine runs with ubuntu-chiseled, so a test without the trait still runs
+          TRAIT_FILTER: ${{ matrix.base-image-type == 'alpine' && '--filter-trait' || '--filter-not-trait' }}
+        run: |
+          dotnet test \
+            --project test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj \
+            --configuration Release \
+            --no-build \
+            --crashdump \
+            --hangdump \
+            --hangdump-timeout 10m \
+            --retry-failed-tests 2 \
+            --retry-failed-tests-max-tests 5 \
+            --report-xunit-trx \
+            "$TRAIT_FILTER" BaseImageType=alpine
+      - name: Upload TRX reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trx-reports-${{ matrix.platform }}-${{ matrix.base-image-type }}
+          path: "./**/*.trx"
+          if-no-files-found: warn
+      - name: Error log
+        if: ${{ failure() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: error-log-${{ matrix.platform }}-${{ matrix.base-image-type }}
+          path: "./**/TestResults/Distroless.*.log"
   publish-test-results:
     name: Publish test results
     needs: test
