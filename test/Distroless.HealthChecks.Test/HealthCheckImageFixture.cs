@@ -48,9 +48,8 @@ public sealed class HealthCheckImageFixture : IAsyncLifetime
         var dockerCli = Utils.GetImageTagsFromDockerfile("test/Distroless.HealthChecks.Test/docker-cli.Dockerfile")
             .Single();
         var image = new BuildKitImageFromDockerfileBuilder($"{dockerCli.Image}:{dockerCli.Tag}")
-            .WithContextDirectory(Utils.RepositoryRoot)
-            .WithDockerfileDirectory(Path.Combine(Utils.RepositoryRoot, "src/Distroless.HealthChecks"))
-            .WithDockerfile("Dockerfile")
+            .WithDockerfileDirectory(Utils.RepositoryRoot)
+            .WithDockerfile("src/Distroless.HealthChecks/Dockerfile")
             .WithTarget("binary")
             .WithBuildArgument("BASE_IMAGE_TYPE", baseImageType)
             .Build();

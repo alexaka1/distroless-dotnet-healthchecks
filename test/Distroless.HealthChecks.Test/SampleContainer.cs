@@ -21,9 +21,8 @@ public sealed class SampleContainer : IAsyncDisposable
         _output = output;
         var logger = output.ToLogger<SampleContainer>();
         _image = new ImageFromDockerfileBuilder()
-            .WithContextDirectory(Utils.RepositoryRoot)
-            .WithDockerfileDirectory(Path.Combine(Utils.RepositoryRoot, "test/Distroless.Sample.WebApp"))
-            .WithDockerfile("Dockerfile")
+            .WithDockerfileDirectory(Utils.RepositoryRoot)
+            .WithDockerfile("test/Distroless.Sample.WebApp/Dockerfile")
             .WithBuildArgument("IMAGE", runtime.Image)
             .WithBuildArgument("RUNTIME_TAG", runtime.Tag)
             .WithBuildArgument("BASE_IMAGE_TYPE", runtime.BaseImageType)

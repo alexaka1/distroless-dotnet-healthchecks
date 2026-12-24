@@ -2,7 +2,7 @@
 ARG IMAGE="mcr.microsoft.com/dotnet/runtime"
 ARG BUILD_CONFIGURATION=Release
 ARG BASE_IMAGE_TYPE=ubuntu-chiseled
-ARG HEALTHCHECK_IMAGE=distroless-dotnet-healthchecks:test
+ARG HEALTHCHECK_IMAGE
 
 # Build SDK stages for glibc and musl targets
 FROM mcr.microsoft.com/dotnet/sdk:10.0-noble-aot@sha256:c45158dabdcffc8409ef46c9431c16b36d9419405b51fd29261fa8a6af3f516f AS build-ubuntu
