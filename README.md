@@ -93,7 +93,7 @@ When a setting is in more than one place, the last of these wins:
 3. Environment variables with the `DISTROLESS_HEALTHCHECKS_` prefix
 4. Command line arguments, such as `--uri`
 
-For example, `DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default=None` stops the health check from logging failed checks, and leaves your app's log level alone.
+For example, `DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default=None` stops the health check from logging failed checks, and leaves your app's log level alone. A more specific category still beats `Default`, so if your app sets `Logging__LogLevel__Microsoft`, set `DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Microsoft=None` too.
 
 ### Framework exception messages
 
