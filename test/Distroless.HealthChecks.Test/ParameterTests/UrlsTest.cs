@@ -31,7 +31,8 @@ public sealed class UrlsTest(ITestOutputHelper output, ITestContextAccessor test
                 from image in Utils.GetImageTagsFromDockerfile(Tags)
                 from url in urls
                 select new TheoryDataRow<string, string, string[], TestcontainersHealthStatus>(image.Image, image.Tag, url.urls,
-                    url.expected).WithTrait(nameof(DockerImage.BaseImageType), image.BaseImageType);
+                    url.expected).WithTrait(nameof(DockerImage.BaseImageType), image.BaseImageType)
+                    .WithTrait(nameof(DockerImage.RuntimeVersion), image.RuntimeVersion);
         }
     }
 
