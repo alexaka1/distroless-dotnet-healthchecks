@@ -1,5 +1,11 @@
 # alexaka1/distroless-dotnet-healthchecks
 
+## 1.8.2
+
+### Patch Changes
+
+- [#1544](https://github.com/alexaka1/distroless-dotnet-healthchecks/pull/1544) [`c7779c7`](https://github.com/alexaka1/distroless-dotnet-healthchecks/commit/c7779c7fa865a46dd80ae9b7428745fd36439048) Thanks [@alexaka1](https://github.com/alexaka1)! - Let environment variables with the `DISTROLESS_HEALTHCHECKS_` prefix override `appsettings.json` and environment variables without the prefix. `DISTROLESS_HEALTHCHECKS_Logging__LogLevel__Default` was ignored, because the `appsettings.json` in the image set the level back to `Error`. Command line arguments, such as `--uri`, still override environment variables.
+
 ## 1.8.1
 
 ### Patch Changes
