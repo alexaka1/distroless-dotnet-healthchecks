@@ -21,8 +21,9 @@ public sealed class SampleContainer : IAsyncDisposable
         _output = output;
         var logger = output.ToLogger<SampleContainer>();
         _image = new ImageFromDockerfileBuilder()
-            .WithDockerfileDirectory(Utils.RepositoryRoot)
-            .WithDockerfile("test/Distroless.Sample.WebApp/container.Dockerfile")
+            // Not the repository root: the test run writes logs there, and a file that grows while it is packed fails the build.
+            .WithDockerfileDirectory(Path.Combine(Utils.RepositoryRoot, "test/Distroless.Sample.WebApp"))
+            .WithDockerfile("container.Dockerfile")
             .WithBuildArgument("IMAGE", runtime.Image)
             .WithBuildArgument("RUNTIME_TAG", runtime.Tag)
             .WithBuildArgument("HEALTHCHECK_IMAGE", healthCheckImage)

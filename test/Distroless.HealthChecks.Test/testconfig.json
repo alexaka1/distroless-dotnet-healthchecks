@@ -1,6 +1,8 @@
 {
   "xUnit": {
     "culture": "en-US",
+    "maxParallelThreads": 16,
+    "parallelMode": "all",
     "preEnumerateTheories": true
   }
 }
