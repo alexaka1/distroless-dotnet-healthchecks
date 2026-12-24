@@ -6,14 +6,11 @@ A Native AOT executable that users copy into distroless images and run as their 
 
 `dotnet build Distroless.slnx -c Release`. AOT and trim analysis is off in Debug.
 
-Tests run the health check from a Docker image, never from your build output. Rebuild the image after each change under `src/`, or the tests exercise the old code:
+The full `dotnet test` is slow, so filter it by class or by `--filter-trait BaseImageType=alpine`.
 
 ```bash
-docker build -f src/Distroless.HealthChecks/Dockerfile -t distroless-dotnet-healthchecks:test --target binary .
 dotnet test --project test/Distroless.HealthChecks.Test/Distroless.HealthChecks.Test.csproj --filter-class '*.NoneLogLevelTest'
 ```
-
-Drop the filter for the full suite, which is slow. The Alpine commands are under Tests in `README.md`.
 
 ## Releases
 
